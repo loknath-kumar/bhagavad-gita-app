@@ -1,4 +1,8 @@
-import data from '../../content/gita.json';
+/**
+ * Scripture content. The app downloads the edition from the API on first launch
+ * (see edition.ts), keeps it on the device, and installs it here with setEdition().
+ * Screens render only after that, so the lookups below can assume content is present.
+ */
 
 export type Lang = 'hi' | 'en';
 
@@ -23,12 +27,42 @@ export type Verse = {
   translations: Record<Lang, string>;
 };
 
-export const source = data.source;
-export const chapters: Chapter[] = data.chapters as Chapter[];
-export const verses: Verse[] = data.verses as Verse[];
-export const TOTAL_VERSES = verses.length;
+export type Source = {
+  id?: string;
+  name: string;
+  url: string;
+  license: string;
+  translations: Record<string, string>;
+};
 
-const verseIndex = new Map(verses.map((v, i) => [v.id, i]));
+export type Edition = {
+  version: string;
+  source: Source;
+  chapters: Chapter[];
+  verses: Verse[];
+};
+
+// Live bindings: importers always see the installed edition.
+export let source: Source = { name: '', url: '', license: '', translations: {} };
+export let chapters: Chapter[] = [];
+export let verses: Verse[] = [];
+export let TOTAL_VERSES = 0;
+let verseIndex = new Map<string, number>();
+
+export function setEdition(edition: Edition) {
+  source = edition.source;
+  chapters = [...edition.chapters].sort((a, b) => a.number - b.number);
+  verses = [...edition.verses].sort((a, b) => a.chapter - b.chapter || a.verse - b.verse);
+  TOTAL_VERSES = verses.length;
+  verseIndex = new Map(verses.map((v, i) => [v.id, i]));
+}
+
+/** Minimal shape check before trusting downloaded or cached data. */
+export function isEdition(x: unknown): x is Edition {
+  const e = x as Edition;
+  return !!e && typeof e.version === 'string' && Array.isArray(e.chapters) && e.chapters.length === 18
+    && Array.isArray(e.verses) && e.verses.length > 0 && typeof e.verses[0]?.sanskrit === 'string';
+}
 
 export const verseId = (chapter: number, verse: number) => `BG${chapter}.${verse}`;
 export const getVerse = (id: string): Verse | undefined => {

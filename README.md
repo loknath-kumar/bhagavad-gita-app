@@ -31,20 +31,30 @@ Sibling repos: `bhagavad-gita-api` (Spring Boot + PostgreSQL) and `bhagavad-gita
 
 ## Content
 
-`content/gita.json` is generated from the public-domain [gita/gita](https://github.com/gita/gita)
-dataset (The Unlicense) by `npm run build:content`. Sanskrit, transliteration and word meanings are kept
-exactly as published (only surrounding whitespace trimmed). The `।।2.47।।` prefix is removed from translations
-because the app shows the verse number. Every verse has a stable id such as `BG2.47`, and all personal data
-refers to that id, not to translated text.
+The app ships without the scripture text. On first launch it downloads the edition from the API
+(`GET /api/v1/edition`, about 280 KB gzipped) and saves it on the phone, so reading works offline from then
+on. Each later launch opens the saved copy instantly and checks the API in the background (ETag) for a newer
+edition. If the first download fails, the app shows a retry screen.
+
+The API serves the public-domain [gita/gita](https://github.com/gita/gita) dataset (The Unlicense). Sanskrit,
+transliteration and word meanings are kept exactly as published. Every verse has a stable id such as
+`BG2.47`, and all personal data refers to that id, not to translated text.
 
 Before a store release, confirm distribution rights for each translation with its publisher.
+
+### API address
+
+Set `EXPO_PUBLIC_API_URL` (for example in `.env`), or `expo.extra.apiUrl` in `app.json`.
+The default, `http://10.0.2.2:8080`, reaches an API running on your computer from the Android emulator.
+A real phone needs the API hosted on the internet.
 
 ## Develop
 
 ```bash
 npm install
+# start the API first (see bhagavad-gita-api), then:
 npx expo start          # then press "a" for an Android emulator, or scan with Expo Go
-npm test                # unit tests for content, search and saved data
+npm test                # unit tests (use a saved copy of the edition in src/lib/__tests__/fixtures)
 npm run typecheck
 npm run lint
 ```
@@ -54,10 +64,9 @@ Build an Android app with EAS: `npx eas-cli@latest build --platform android` (ne
 ## Layout
 
 ```
-content/gita.json        bundled scripture text (generated)
-scripts/build-content.mjs  builds it from gita/gita
 src/app/                 screens (Expo Router): tabs, chapter/[n], verse/[id], collection/[id], player
 src/components/          UI kit, icons, ornaments, bottom sheets
+src/lib/edition.ts       first-launch download and offline copy of the text
 src/lib/content.ts       verse and chapter lookups
 src/lib/store.ts         personal data (zustand + AsyncStorage), progress helpers
 src/lib/search.ts        search
